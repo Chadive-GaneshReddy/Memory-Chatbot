@@ -1,51 +1,21 @@
 import streamlit as st
 from dotenv import load_dotenv
 import os
+import base64
 
 from langchain_groq import ChatGroq
 from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
 from langchain_core.messages import HumanMessage, AIMessage
 from langchain_core.output_parsers import StrOutputParser
 
-st.markdown("""
-<style>
-
-/* Reduce blur so text is readable */
-.stApp::before {
-    backdrop-filter: blur(3px) !important;
-    background-color: rgba(0,0,0,0.05) !important;
-}
-
-/* SOLID WHITE CHAT BOX */
-.stChatMessage {
-    background-color: white !important;
-    color: black !important;
-    opacity: 1 !important;
-    border-radius: 12px;
-    padding: 12px;
-}
-
-/* Force ALL text black */
-.stChatMessage * {
-    color: black !important;
-    opacity: 1 !important;
-}
-
-/* Chat input box */
-textarea {
-    background-color: white !important;
-    color: black !important;
-}
-
-/* Subtitle badge fix */
-p {
-    color: white !important;
-}
-
-</style>
-""", unsafe_allow_html=True)
-
-
+# ─────────────────────────────
+# Page Config (MUST BE FIRST)
+# ─────────────────────────────
+st.set_page_config(
+    page_title="🌾 Farming AI Assistant",
+    page_icon="🌱",
+    layout="wide"
+)
 
 # ─────────────────────────────
 # Load API key
@@ -53,10 +23,9 @@ p {
 load_dotenv()
 GROQ_API_KEY = os.getenv("GROQ_API_KEY")
 
-
-import base64
-import streamlit as st
-
+# ─────────────────────────────
+# Background & Styling
+# ─────────────────────────────
 def set_farming_bg(image_file):
     with open(image_file, "rb") as f:
         data = f.read()
@@ -65,7 +34,7 @@ def set_farming_bg(image_file):
     page_bg = f"""
     <style>
 
-    /* Blurred farming background */
+    /* Farming Background */
     .stApp {{
         background-image: url("data:image/jpg;base64,{encoded}");
         background-size: cover;
@@ -81,23 +50,49 @@ def set_farming_bg(image_file):
         left: 0;
         width: 100%;
         height: 100%;
-        backdrop-filter: blur(8px);
-        background-color: rgba(0,0,0,0.2);
+        backdrop-filter: blur(6px);
+        background-color: rgba(0,0,0,0.25);
         z-index: -1;
     }}
 
-    /* White chat boxes */
+    /* Chat bubbles */
     .stChatMessage {{
         background-color: rgba(255,255,255,0.95);
         padding: 12px;
         border-radius: 12px;
         margin-bottom: 10px;
-        box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+        color: black !important;
     }}
 
-    /* Sidebar styling */
+    .stChatMessage * {{
+        color: black !important;
+    }}
+
+    /* Chat input */
+    textarea {{
+        background-color: white !important;
+        color: black !important;
+        border-radius: 10px !important;
+    }}
+
+    /* 🌿 PREMIUM SIDEBAR */
     section[data-testid="stSidebar"] {{
-        background-color: rgba(255,255,255,0.85);
+        background: linear-gradient(180deg, #1b5e20, #2e7d32);
+        color: white;
+        backdrop-filter: blur(6px);
+        box-shadow: 4px 0 20px rgba(0,0,0,0.3);
+    }}
+
+    section[data-testid="stSidebar"] * {{
+        color: white !important;
+    }}
+
+    section[data-testid="stSidebar"] button {{
+        background-color: #81c784 !important;
+        color: black !important;
+        border-radius: 8px !important;
+        font-weight: 600;
     }}
 
     </style>
@@ -105,40 +100,31 @@ def set_farming_bg(image_file):
 
     st.markdown(page_bg, unsafe_allow_html=True)
 
-# Call it
 set_farming_bg("farm.jpg")
 
-
 # ─────────────────────────────
-# Streamlit UI
+# Header
 # ─────────────────────────────
-st.set_page_config(
-    page_title="🌾 Farming AI Assistant",
-    page_icon="🌱",
-    layout="wide"
-)
-
 st.markdown("""
 <h1 style='text-align: center; 
-           color: #2e7d32;
+           color: #a5d6a7;
            font-size: 48px;
            font-weight: 800;
-           text-shadow: 2px 2px 6px rgba(0,0,0,0.3);'>
+           text-shadow: 2px 2px 8px rgba(0,0,0,0.6);'>
 🌾 AI Farming Assistant
 </h1>
 
 <p style='text-align: center;
-          color: #f1f8e9;
+          color: #ffffff;
           font-size: 20px;
-          background: rgba(46,125,50,0.7);
-          padding: 10px;
-          border-radius: 10px;
+          background: rgba(27,94,32,0.8);
+          padding: 12px;
+          border-radius: 12px;
           width: fit-content;
           margin: auto;'>
 Your smart agriculture advisor powered by Groq
 </p>
 """, unsafe_allow_html=True)
-
 
 # ─────────────────────────────
 # Model
@@ -193,7 +179,7 @@ chain = prompt | llm | StrOutputParser()
 if "messages" not in st.session_state:
     st.session_state.messages = []
 
-# Display history
+# Display chat history
 for msg in st.session_state.messages:
     with st.chat_message(msg["role"]):
         st.markdown(msg["content"])
@@ -204,7 +190,6 @@ for msg in st.session_state.messages:
 user_input = st.chat_input("Ask about crops, soil, irrigation...")
 
 if user_input:
-    # Save user msg
     st.session_state.messages.append(
         {"role": "user", "content": user_input}
     )
@@ -212,7 +197,6 @@ if user_input:
     with st.chat_message("user"):
         st.markdown(user_input)
 
-    # Convert history
     chat_history = []
     for m in st.session_state.messages[:-1]:
         if m["role"] == "user":
@@ -220,7 +204,6 @@ if user_input:
         else:
             chat_history.append(AIMessage(content=m["content"]))
 
-    # Generate reply
     with st.chat_message("assistant"):
         with st.spinner("🌱 Thinking like a farmer..."):
             response = chain.invoke({
@@ -229,7 +212,6 @@ if user_input:
             })
         st.markdown(response)
 
-    # Save bot reply
     st.session_state.messages.append(
         {"role": "assistant", "content": response}
     )
@@ -239,13 +221,15 @@ if user_input:
 # ─────────────────────────────
 with st.sidebar:
     st.header("🌾 About")
-    st.write(
-        "This AI helps farmers with:\n"
-        "- Crop advice\n"
-        "- Soil & fertilizers\n"
-        "- Pest control\n"
-        "- Irrigation tips"
-    )
+
+    st.markdown("""
+    ✔ Crop advice  
+    ✔ Soil & fertilizers  
+    ✔ Pest control  
+    ✔ Irrigation tips  
+    """)
+
+    st.divider()
 
     if st.button("🗑 Clear Chat"):
         st.session_state.messages = []
